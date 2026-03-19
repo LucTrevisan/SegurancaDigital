@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CiberQuiz — Segurança Digital</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #080c1a;
+  --panel:   #0f1428;
+  --border:  #1a2040;
+  --accent:  #00e5ff;
+  --gold:    #ffd54f;
+  --danger:  #ff4757;
+  --green:   #00e676;
+  --txt:     #e8eeff;
+  --dim:     #5a6080;
+  --A:       #2979ff;
+  --B:       #ff4757;
+  --C:       #ffd54f;
+  --D:       #00e676;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--txt);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* bg grid */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,.03) 1px,transparent 1px);
+  background-size:56px 56px;
+  pointer-events:none;z-index:0;
+}
+
+/* animated glows */
+.glow{position:fixed;border-radius:50%;filter:blur(100px);opacity:.12;pointer-events:none;z-index:0;}
+.g1{width:600px;height:600px;background:#00e5ff;top:-150px;left:-150px;animation:gf 9s ease-in-out infinite;}
+.g2{width:500px;height:500px;background:#ff4757;bottom:-100px;right:-100px;animation:gf 11s ease-in-out infinite reverse;}
+.g3{width:300px;height:300px;background:#ffd54f;top:50%;left:50%;transform:translate(-50%,-50%);animation:gf 7s ease-in-out infinite 2s;}
+@keyframes gf{0%,100%{transform:scale(1) translate(0,0)}50%{transform:scale(1.15) translate(15px,20px)}}
+
+.wrap{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+
+/* ═══ SPLASH ═══ */
+#s-splash{max-width:700px;text-align:center;animation:up .7s ease}
+
+.badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.2);
+  border-radius:999px;padding:7px 18px;
+  font-size:12px;font-weight:600;color:var(--accent);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:24px;
+}
+.badge span{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:pulse 1.4s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.splash-title{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(48px,9vw,90px);
+  font-weight:900;line-height:.95;
+  background:linear-gradient(140deg,#fff 20%,var(--accent) 80%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:12px;
+}
+.splash-sub{font-size:17px;color:var(--dim);line-height:1.6;margin-bottom:36px;max-width:480px;margin-left:auto;margin-right:auto;}
+
+.stats{display:flex;justify-content:center;gap:40px;margin-bottom:44px;flex-wrap:wrap;}
+.stat{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.stat-n{font-family:'Syne',sans-serif;font-size:40px;font-weight:900;color:var(--accent);}
+.stat-l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;}
+
+.btn-go{
+  display:inline-flex;align-items:center;gap:10px;
+  background:var(--accent);color:#050810;
+  font-family:'Syne',sans-serif;font-size:17px;font-weight:800;
+  padding:17px 44px;border-radius:14px;border:none;cursor:pointer;
+  text-transform:uppercase;letter-spacing:.06em;
+  box-shadow:0 0 50px rgba(0,229,255,.4);
+  transition:transform .15s,box-shadow .15s;
+}
+.btn-go:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 0 70px rgba(0,229,255,.55);}
+.btn-go .arr{font-size:22px;transition:transform .2s;}
+.btn-go:hover .arr{transform:translateX(5px);}
+
+/* ═══ QUIZ ═══ */
+#s-quiz{display:none;width:100%;max-width:860px;}
+
+.q-header{display:flex;align-items:center;gap:16px;margin-bottom:24px;flex-wrap:wrap;}
+
+.prog-wrap{flex:1;min-width:180px;}
+.prog-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;}
+.prog-bar{height:5px;background:var(--border);border-radius:999px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#7c4dff);border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+
+.score-pill{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;padding:10px 20px;
+  font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--gold);
+  white-space:nowrap;
+}
+
+.timer-wrap{position:relative;width:60px;height:60px;flex-shrink:0;}
+.timer-wrap svg{position:absolute;inset:0;transform:rotate(-90deg);}
+circle.t-bg{fill:none;stroke:var(--border);stroke-width:5;}
+circle.t-fg{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:157;transition:stroke-dashoffset 1s linear,stroke .4s;}
+.timer-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:19px;font-weight:800;}
+
+.cat-tag{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:600;margin-bottom:8px;}
+
+.q-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:22px;padding:32px 36px;margin-bottom:20px;
+  animation:up .35s ease;
+}
+.q-num{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;font-weight:600;}
+.q-text{font-family:'Syne',sans-serif;font-size:clamp(17px,2.8vw,24px);font-weight:700;line-height:1.38;}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:560px){.opts{grid-template-columns:1fr;}}
+
+.opt{
+  display:flex;align-items:center;gap:14px;
+  background:var(--panel);border:2px solid var(--border);
+  border-radius:14px;padding:16px 18px;
+  cursor:pointer;text-align:left;
+  transition:transform .12s,border-color .15s,background .15s,box-shadow .15s;
+  animation:up .35s ease both;position:relative;overflow:hidden;
+}
+.opt:nth-child(1){animation-delay:.04s;}
+.opt:nth-child(2){animation-delay:.09s;}
+.opt:nth-child(3){animation-delay:.14s;}
+.opt:nth-child(4){animation-delay:.19s;}
+
+.opt:not(.done):hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.4);}
+
+.opt[data-k="A"]{border-color:rgba(41,121,255,.28);}
+.opt[data-k="B"]{border-color:rgba(255,71,87,.28);}
+.opt[data-k="C"]{border-color:rgba(255,213,79,.28);}
+.opt[data-k="D"]{border-color:rgba(0,230,118,.28);}
+
+.opt:not(.done):hover[data-k="A"]{border-color:var(--A);background:rgba(41,121,255,.07);}
+.opt:not(.done):hover[data-k="B"]{border-color:var(--B);background:rgba(255,71,87,.07);}
+.opt:not(.done):hover[data-k="C"]{border-color:var(--C);background:rgba(255,213,79,.07);}
+.opt:not(.done):hover[data-k="D"]{border-color:var(--D);background:rgba(0,230,118,.07);}
+
+.opt-letter{
+  width:34px;height:34px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:800;
+  flex-shrink:0;
+}
+.opt[data-k="A"] .opt-letter{background:rgba(41,121,255,.15);color:var(--A);}
+.opt[data-k="B"] .opt-letter{background:rgba(255,71,87,.15);color:var(--B);}
+.opt[data-k="C"] .opt-letter{background:rgba(255,213,79,.15);color:var(--C);}
+.opt[data-k="D"] .opt-letter{background:rgba(0,230,118,.15);color:var(--D);}
+
+.opt-text {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 700; /* Negrito para as alternativas */
+  color: #e8eeff;   /* Tom de azul muito claro para legibilidade */
+}
+
+/* estados de resposta */
+.opt.correct{border-color:var(--green)!important;background:rgba(0,230,118,.12)!important;box-shadow:0 0 24px rgba(0,230,118,.25);}
+.opt.correct .opt-letter{background:var(--green)!important;color:#050810!important;}
+
+.opt.wrong{border-color:var(--danger)!important;background:rgba(255,71,87,.1)!important;}
+.opt.wrong .opt-letter{background:var(--danger)!important;color:#fff!important;}
+
+.opt.reveal{border-color:rgba(0,230,118,.4)!important;background:rgba(0,230,118,.05)!important;}
+
+/* feedback bar */
+.feedback{
+  border-radius:14px;padding:18px 24px;
+  display:flex;align-items:center;gap:14px;
+  margin-bottom:20px;animation:up .3s ease;
+  font-weight:600;font-size:15px;
+}
+.feedback.ok{background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.3);color:var(--green);}
+.feedback.nok{background:rgba(255,71,87,.1);border:1px solid rgba(255,71,87,.3);color:var(--danger);}
+.feedback.timeout{background:rgba(255,213,79,.1);border:1px solid rgba(255,213,79,.3);color:var(--gold);}
+.feedback-icon{font-size:26px;flex-shrink:0;}
+.feedback-txt b{display:block;font-family:'Syne',sans-serif;font-size:17px;margin-bottom:3px;}
+
+.btn-next{
+  display:block;width:100%;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;padding:15px;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:800;
+  color:var(--txt);cursor:pointer;text-align:center;letter-spacing:.04em;
+  transition:background .15s,border-color .15s,transform .12s;
+}
+.btn-next:hover{background:var(--border);border-color:var(--accent);transform:translateY(-1px);}
+
+/* ═══ RESULTADO ═══ */
+#s-result{display:none;max-width:680px;text-align:center;animation:up .7s ease;}
+
+.result-ring{position:relative;width:160px;height:160px;margin:0 auto 28px;}
+.result-ring svg{position:absolute;inset:0;transform:rotate(-90deg);width:160px;height:160px;}
+circle.rr-bg{fill:none;stroke:var(--border);stroke-width:8;}
+circle.rr-fg{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round;stroke-dasharray:440;transition:stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1) .3s;}
+.result-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:38px;font-weight:900;color:var(--accent);}
+
+.result-title{font-family:'Syne',sans-serif;font-size:clamp(30px,6vw,52px);font-weight:900;margin-bottom:10px;}
+.result-msg{font-size:17px;color:var(--dim);margin-bottom:32px;line-height:1.6;}
+
+.result-stats{display:flex;justify-content:center;gap:28px;margin-bottom:40px;flex-wrap:wrap;}
+.rs{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px 28px;text-align:center;}
+.rs-n{font-family:'Syne',sans-serif;font-size:32px;font-weight:900;}
+.rs-l{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-top:4px;}
+
+.btn-retry{
+  display:inline-flex;align-items:center;gap:10px;
+  background:transparent;border:2px solid var(--accent);
+  border-radius:14px;padding:15px 36px;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:800;
+  color:var(--accent);cursor:pointer;
+  transition:background .15s,transform .12s;text-transform:uppercase;letter-spacing:.06em;
+}
+.btn-retry:hover{background:rgba(0,229,255,.08);transform:translateY(-2px);}
+
+/* medals */
+.medal{font-size:64px;margin-bottom:16px;}
+
+/* review */
+.review{margin-top:40px;text-align:left;}
+.review-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--dim);margin-bottom:16px;text-transform:uppercase;letter-spacing:.06em;}
+.review-item{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:10px;}
+.review-q{font-size:14px;font-weight:600;margin-bottom:8px;line-height:1.4;}
+.review-answers{display:flex;gap:8px;flex-wrap:wrap;}
+.review-tag{font-size:12px;padding:4px 10px;border-radius:6px;font-weight:600;}
+.review-tag.right{background:rgba(0,230,118,.15);color:var(--green);}
+.review-tag.miss{background:rgba(255,71,87,.15);color:var(--danger);}
+
+/* utils */
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.hidden{display:none!important;}
+</style>
+</head>
+<body>
+<div class="glow g1"></div>
+<div class="glow g2"></div>
+<div class="glow g3"></div>
+
+<div class="wrap">
+
+  <!-- ═══ SPLASH ═══ -->
+  <div id="s-splash">
+    <div class="badge"><span></span> Quiz Interativo</div>
+    <div class="splash-title">Segurança<br>Digital<br>Senai</div>
+    <p class="splash-sub">Teste seus conhecimentos sobre segurança digital — baseado no material CERT.br</p>
+    <div class="stats">
+      <div class="stat"><span class="stat-n">100</span><span class="stat-l">Questões</span></div>
+      <div class="stat"><span class="stat-n">20s</span><span class="stat-l">Por questão</span></div>
+      <div class="stat"><span class="stat-n">15</span><span class="stat-l">Temas</span></div>
+    </div>
+    <button class="btn-go" onclick="startQuiz()">Iniciar Quiz <span class="arr">→</span></button>
+  </div>
+
+  <!-- ═══ QUIZ ═══ -->
+  <div id="s-quiz">
+    <div class="q-header">
+      <div class="prog-wrap">
+        <div class="prog-labels">
+          <span id="prog-label">Questão 1 de 100</span>
+          <span id="prog-pct">0%</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      </div>
+      <div class="score-pill">⭐ <span id="score-num">0</span></div>
+      <div class="timer-wrap">
+        <svg viewBox="0 0 60 60">
+          <circle class="t-bg" cx="30" cy="30" r="25"/>
+          <circle class="t-fg" id="timer-circle" cx="30" cy="30" r="25"/>
+        </svg>
+        <div class="timer-n" id="timer-num">20</div>
+      </div>
+    </div>
+
+    <div class="q-card">
+      <div class="cat-tag" id="q-cat">🔒 Segurança</div>
+      <div class="q-num" id="q-num">QUESTÃO 1</div>
+      <div class="q-text" id="q-text">...</div>
+    </div>
+
+    <div class="opts" id="opts-grid"></div>
+    <div id="feedback-area"></div>
+    <button class="btn-next hidden" id="btn-next" onclick="nextQuestion()">Próxima →</button>
+  </div>
+
+  <!-- ═══ RESULTADO ═══ -->
+  <div id="s-result">
+    <div class="medal" id="medal">🏆</div>
+    <div class="result-ring">
+      <svg viewBox="0 0 160 160">
+        <circle class="rr-bg" cx="80" cy="80" r="70"/>
+        <circle class="rr-fg" id="result-ring" cx="80" cy="80" r="70"/>
+      </svg>
+      <div class="result-pct" id="result-pct">0%</div>
+    </div>
+    <div class="result-title" id="result-title">Parabéns!</div>
+    <div class="result-msg" id="result-msg">Você completou o quiz.</div>
+    <div class="result-stats">
+      <div class="rs"><div class="rs-n" id="rs-correct" style="color:var(--green)">0</div><div class="rs-l">Acertos</div></div>
+      <div class="rs"><div class="rs-n" id="rs-wrong" style="color:var(--danger)">0</div><div class="rs-l">Erros</div></div>
+      <div class="rs"><div class="rs-n" id="rs-score" style="color:var(--gold)">0</div><div class="rs-l">Pontos</div></div>
+    </div>
+    <button class="btn-retry" onclick="restartQuiz()">↺ Jogar Novamente</button>
+    <div class="review" id="review-list"></div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+//  100 QUESTÕES — SEGURANÇA DIGITAL (CERT.br)
+//  Fonte: Fascículos CERT.br — cartilha.cert.br
+// ============================================================
+
+const QUESTIONS = [
+
+  {
+    cat: "💼 Trabalho Remoto",
+    q: "O que pode acontecer se você instalar aplicativos pessoais no computador de trabalho?",
+    opts: ["Nada, desde que você os desinstale depois","Vulnerabilidades que permitem invasão e captura de credenciais","O computador ficará mais lento, mas sem riscos de segurança","O TI bloqueará o aplicativo automaticamente"],
+    correct: 1,
+    exp: "Instalar aplicativos com outras finalidades pode adicionar vulnerabilidades que permitam invadir o computador ou capturar credenciais de acesso."
+  },
+
+  {
+    cat: "💼 Trabalho Remoto",
+    q: "Por que você nunca deve compartilhar suas credenciais de acesso com colegas de trabalho?",
+    opts: ["Porque é proibido por lei em qualquer situação","Porque uma conta invadida pode ser porta de entrada para ataques à empresa inteira","Porque o TI monitora e você seria punido","Porque as credenciais expiram quando compartilhadas"],
+    correct: 1,
+    exp: "Uma conta invadida ou compartilhada pode ser a porta de entrada para ataques contra a empresa, causando prejuízos a todos."
+  },
+
+  {
+    cat: "💼 Trabalho Remoto",
+    q: "Qual é a forma correta de acessar sistemas corporativos remotamente?",
+    opts: ["Qualquer conexão de internet serve, desde que seja rápida","Utilizando a VPN da empresa e conexão segura (https)","Usando o Wi-Fi de um café próximo para economizar dados","Acessando diretamente pelo navegador sem proteção adicional"],
+    correct: 1,
+    exp: "A VPN da empresa criptografa a conexão, protegendo informações confidenciais como credenciais e dados de clientes de interceptação."
+  },
+
+  {
+    cat: "💼 Trabalho Remoto",
+    q: "Você copiou dados de clientes para seu computador pessoal para trabalhar remotamente. Qual o risco?",
+    opts: ["Nenhum, desde que use antivírus","Vazamento de dados com implicações legais, inclusive multa pela LGPD","Apenas um aviso interno do departamento de TI","O risco é baixo se você apagar os arquivos depois"],
+    correct: 1,
+    exp: "Copiar dados pessoais sem autorização pode levar a vazamentos com implicações legais e multa conforme a LGPD (Lei Geral de Proteção de Dados)."
+  },
+
+  {
+    cat: "💼 Trabalho Remoto",
+    q: "O que você deve fazer para deixar sua rede doméstica mais segura para o trabalho?",
+    opts: ["Desativar o firewall do roteador para melhorar a velocidade","Usar a senha padrão do roteador pois ela já vem criptografada","Ativar criptografia forte no Wi-Fi e trocar as senhas padrão","Compartilhar a rede com todos os dispositivos da família"],
+    correct: 2,
+    exp: "Redes domésticas precisam de cuidados extras: ativar criptografia forte, trocar senhas padrão e, idealmente, ter redes separadas para trabalho e uso doméstico."
+  },
+
+  {
+    cat: "💼 Trabalho Remoto",
+    q: "Por que é importante ficar atento ao ambiente ao fazer videoconferências de trabalho?",
+    opts: ["Para garantir boa iluminação para a câmera","Porque alguém pode estar observando e expondo informações sensíveis","Para evitar ruídos que atrapalhem a reunião","Porque a empresa monitora o fundo da câmera"],
+    correct: 1,
+    exp: "Ao fazer videoconferências, câmeras, curiosos e dispositivos ativados por voz podem expor informações sensíveis. É preciso analisar o entorno."
+  },
+
+  {
+    cat: "💼 Trabalho Remoto",
+    q: "Você clicou em um link de e-mail e depois descobriu que era phishing. O que fazer?",
+    opts: ["Não fazer nada e esperar para ver se algo acontece","Comunicar à empresa pelos canais oficiais o mais rápido possível","Mudar apenas a senha do e-mail pessoal","Desligar o computador e não contar para ninguém"],
+    correct: 1,
+    exp: "Quanto antes um incidente for detectado e comunicado, menores serão os transtornos. Saiba quais são os canais oficiais de suporte e notificação da empresa."
+  },
+
+  {
+    cat: "💼 Trabalho Remoto",
+    q: "Para que serve o backup periódico dos dados de trabalho?",
+    opts: ["Apenas para liberar espaço no disco","Para recuperar dados perdidos por falhas, furto ou ação de malware como ransomware","Para sincronizar arquivos com o servidor automaticamente","Para permitir que o TI monitore suas atividades"],
+    correct: 1,
+    exp: "Dados podem ser perdidos por falhas de hardware, perda ou furto do aparelho, ou ação de malware. Ter cópias periódicas permite recuperá-los."
+  },
+
+  {
+    cat: "📱 Redes Sociais",
+    q: "Por que você deve pensar antes de postar algo nas redes sociais?",
+    opts: ["Porque o algoritmo pode reduzir o alcance do post","Porque uma vez postado, dificilmente pode ser apagado ou controlado","Porque a empresa pode ver e punir funcionários","Porque posts podem ser plagiados por outras pessoas"],
+    correct: 1,
+    exp: "Nas redes sociais as informações se propagam rapidamente. Uma vez postado, sempre postado — alguém pode já ter copiado e passado adiante."
+  },
+
+  {
+    cat: "📱 Redes Sociais",
+    q: "Qual o risco de aceitar qualquer pessoa como contato nas redes sociais?",
+    opts: ["Nenhum risco, mais contatos significa mais visibilidade","Facilita a ação de mal-intencionados e aumenta exposição de dados","O perfil pode ser bloqueado por excesso de conexões","Apenas o risco de receber muitas notificações"],
+    correct: 1,
+    exp: "Quanto maior sua rede, maior a exposição de seus dados, postagens e lista de contatos. Aceitar qualquer contato facilita a ação de pessoas mal-intencionadas."
+  },
+
+  {
+    cat: "📱 Redes Sociais",
+    q: "O que pode acontecer se você curtir ou compartilhar conteúdos com calúnia ou discriminação?",
+    opts: ["Nada, pois você não criou o conteúdo original","Pode gerar consequências, inclusive judiciais","Apenas seu perfil pode ser temporariamente suspenso","O conteúdo será removido automaticamente pela plataforma"],
+    correct: 1,
+    exp: "Suas interações demonstram apoio ao conteúdo. Curtir ou compartilhar conteúdos com violência, calúnia ou discriminação pode gerar consequências judiciais."
+  },
+
+  {
+    cat: "📱 Redes Sociais",
+    q: "Por que perfis de redes sociais são alvos valiosos para atacantes?",
+    opts: ["Porque têm muitas fotos que podem ser usadas","Porque permitem espalhar malware e golpes aproveitando a confiança entre usuários","Porque guardam senhas bancárias dos usuários","Porque têm acesso direto ao e-mail dos usuários"],
+    correct: 1,
+    exp: "Contas de redes sociais são valiosas para atacantes, que as invadem para espalhar malware e aplicar golpes explorando a confiança entre os usuários."
+  },
+
+  {
+    cat: "📱 Redes Sociais",
+    q: "Que cuidado você deve ter com aplicativos de terceiros ligados às suas redes sociais?",
+    opts: ["Nenhum, pois as plataformas verificam todos os apps","Verificar periodicamente quais têm acesso e revogar os que não usa mais","Apenas os apps pagos representam risco","Aceitar apenas apps com mais de 4 estrelas"],
+    correct: 1,
+    exp: "Apps de terceiros podem capturar informações pessoais, fotos e contatos. Revogue os acessos que não usa mais ou que possam ser maliciosos."
+  },
+
+  {
+    cat: "📱 Redes Sociais",
+    q: "Você postou sua localização e rotina diária nas redes sociais. Qual é o risco?",
+    opts: ["Nenhum, desde que o perfil seja privado","Pode ser usado por criminosos para planejar sequestro ou furto da residência","Apenas o risco de spam de empresas locais","O risco existe apenas para pessoas famosas"],
+    correct: 1,
+    exp: "Dados de localização e rotina podem ser usados para planejar sequestros ou furtos. Nunca divulgue que estará ausente ou por quanto tempo ficará fora."
+  },
+
+  {
+    cat: "📱 Redes Sociais",
+    q: "O que significa 'login social' e qual o risco associado?",
+    opts: ["É o login via biometria em redes sociais","É usar uma conta de rede social para autenticar em outros serviços — se comprometida, todos ficam em risco","É o compartilhamento de senha entre amigos de confiança","É o login automático sem necessidade de senha"],
+    correct: 1,
+    exp: "O login social centraliza acessos em uma única conta. Se essa senha for exposta, todos os serviços que a usam como autenticação estarão em risco."
+  },
+
+  {
+    cat: "📱 Redes Sociais",
+    q: "Como proteger seu futuro profissional nas redes sociais?",
+    opts: ["Nunca usar redes sociais profissionais","Avaliar se suas postagens podem afetar negativamente sua imagem perante recrutadores","Manter o perfil sempre privado e sem foto","Usar nome falso nas redes sociais pessoais"],
+    correct: 1,
+    exp: "Empresas e recrutadores consultam redes sociais. Avalie se suas postagens podem afetar sua imagem e respeite a política de uso de redes sociais da empresa ou escola."
+  },
+
+  {
+    cat: "🌐 Redes e Wi-Fi",
+    q: "Por que usar WEP na rede Wi-Fi é considerado inseguro?",
+    opts: ["Porque é mais lento que outros protocolos","Porque apresenta vulnerabilidades que permitem quebrá-lo facilmente","Porque não funciona em dispositivos modernos","Porque consome muita bateria dos dispositivos"],
+    correct: 1,
+    exp: "WEP apresenta vulnerabilidades que, quando exploradas, permitem que o mecanismo seja facilmente quebrado. Prefira WPA3 ou WPA2."
+  },
+
+  {
+    cat: "🌐 Redes e Wi-Fi",
+    q: "Por que você deve trocar o nome padrão (SSID) da sua rede Wi-Fi?",
+    opts: ["Para deixar a rede mais fácil de encontrar","Nomes padrão podem revelar o modelo do roteador e facilitar exploração de vulnerabilidades","Para aumentar a velocidade de conexão","Para evitar que o provedor monitore o tráfego"],
+    correct: 1,
+    exp: "SSIDs padrão podem levar à identificação de vulnerabilidades conhecidas do equipamento e facilitar que dispositivos se conectem por engano a redes inseguras."
+  },
+
+  {
+    cat: "🌐 Redes e Wi-Fi",
+    q: "O que é uma rede para convidados (guest) e para que serve?",
+    opts: ["É uma rede mais rápida exclusiva para o proprietário","Isola visitantes e dispositivos potencialmente inseguros, permitindo acesso apenas à Internet","É uma rede temporária criada automaticamente pelo roteador","É uma cópia de segurança da rede principal"],
+    correct: 1,
+    exp: "A rede para convidados mantém visitantes e dispositivos potencialmente inseguros isolados, sem acesso aos demais dispositivos da rede local."
+  },
+
+  {
+    cat: "🌐 Redes e Wi-Fi",
+    q: "Por que você deve alterar a senha de administração do roteador?",
+    opts: ["Para deixar a rede mais rápida","Senhas padrão são conhecidas e atacantes podem usá-las para instalar malware ou alterar configurações","Para evitar que o provedor acesse o roteador","Apenas para cumprir exigências do provedor de internet"],
+    correct: 1,
+    exp: "Dispositivos vêm de fábrica com senhas padrão que podem ser descobertas por atacantes. Trocar dificulta invasão, instalação de malware e alteração de configurações."
+  },
+
+  {
+    cat: "🌐 Redes e Wi-Fi",
+    q: "Qual o risco de usar redes Wi-Fi públicas para transações financeiras?",
+    opts: ["Nenhum, pois o banco já criptografa tudo","Dados podem ser interceptados e coletados por atacantes na mesma rede","Apenas o risco de conexão lenta","O risco existe somente se o Wi-Fi não tiver senha"],
+    correct: 1,
+    exp: "Em redes Wi-Fi públicas, dados que não estiverem criptografados podem ser indevidamente coletados. Para transações financeiras, prefira redes em que você confie."
+  },
+
+  {
+    cat: "🌐 Redes e Wi-Fi",
+    q: "Por que é importante manter o firmware do roteador atualizado?",
+    opts: ["Para adicionar novas funcionalidades ao roteador","Para corrigir vulnerabilidades que atacantes podem explorar para invadir a rede","Para economizar energia elétrica","Apenas para melhorar a velocidade de conexão"],
+    correct: 1,
+    exp: "Equipamentos de rede precisam de atualizações para corrigir vulnerabilidades. Sem correções, atacantes podem explorar falhas para ganhar acesso à rede."
+  },
+
+  {
+    cat: "🌐 Redes e Wi-Fi",
+    q: "O que é segregação de rede e por que ela ajuda na segurança?",
+    opts: ["É desligar a rede quando não está em uso","Separar a rede em segmentos reduz o risco de propagação de malware e captura de dados entre dispositivos","É bloquear dispositivos desconhecidos automaticamente","É usar duas operadoras de internet diferentes"],
+    correct: 1,
+    exp: "Em redes não segregadas, dispositivos se comunicam sem restrições, facilitando captura de dados e propagação de malware. Segmentar reduz esses riscos."
+  },
+
+  {
+    cat: "📵 Furto de Celular",
+    q: "Por que você deve proteger o chip SIM com senha (PIN)?",
+    opts: ["Para evitar ligações indesejadas","Impede o ladrão de ativar o chip em outro aparelho e receber SMS com códigos de verificação de suas contas","Para economizar bateria do celular","Apenas para cumprir exigência da operadora"],
+    correct: 1,
+    exp: "Um chip protegido por PIN impede o ladrão de ativá-lo em outro aparelho e de receber mensagens SMS com códigos de verificação para acessar suas contas."
+  },
+
+  {
+    cat: "📵 Furto de Celular",
+    q: "Para que serve anotar o IMEI do celular?",
+    opts: ["Para registrar o aparelho na operadora e ter desconto","É necessário para solicitar bloqueio na operadora e fazer boletim de ocorrência em caso de furto","Para habilitar funcionalidades premium do dispositivo","Para verificar se o aparelho é original"],
+    correct: 1,
+    exp: "O IMEI é necessário para solicitar bloqueio na operadora e fazer boletim de ocorrência. Com o IMEI bloqueado, o aparelho não pode ser usado na rede de telefonia."
+  },
+
+  {
+    cat: "📵 Furto de Celular",
+    q: "Qual o primeiro passo após o furto do celular?",
+    opts: ["Comprar um novo celular imediatamente","Notificar instituições financeiras e solicitar bloqueio das contas acessadas pelo celular","Esperar alguns dias para ver se o celular aparece","Apenas registrar boletim de ocorrência"],
+    correct: 1,
+    exp: "Ladrões usam apps financeiros para fraudes. Notifique imediatamente as instituições financeiras para bloquear acesso às contas e cartões usados no celular furtado."
+  },
+
+  {
+    cat: "📵 Furto de Celular",
+    q: "Por que você não deve guardar senhas financeiras em aplicativos de notas ou fotos?",
+    opts: ["Porque o celular pode formatar sozinho","Ladrões usam mecanismos de busca no celular para encontrar senhas armazenadas em qualquer aplicativo","Porque esses apps consomem muita bateria","Apenas por uma questão de organização"],
+    correct: 1,
+    exp: "Senhas guardadas no celular podem ser encontradas pelos ladrões usando mecanismos de buscas. Utilize um gerenciador de senhas com senha forte."
+  },
+
+  {
+    cat: "📵 Furto de Celular",
+    q: "O que é a 'Proteção contra roubo' disponível em dispositivos Android e iOS?",
+    opts: ["Um seguro automático contratado pela operadora","Recursos que dificultam acesso e alteração de configurações, dando tempo para você proteger suas contas","Uma função que apaga o celular automaticamente","Um aplicativo de rastreamento por GPS"],
+    correct: 1,
+    exp: "As opções de proteção contra roubo dificultam o acesso e a alteração de configurações, dando mais tempo para você proteger suas contas caso o furto aconteça."
+  },
+
+  {
+    cat: "📵 Furto de Celular",
+    q: "Por que você deve reduzir os limites de transferência bancária no celular?",
+    opts: ["Para economizar dinheiro em tarifas","Para minimizar prejuízos caso o ladrão acesse seus aplicativos financeiros","Para evitar erros em transferências","Apenas por exigência dos bancos"],
+    correct: 1,
+    exp: "Fraude via transferências bancárias é prática comum dos ladrões. Reduzir limites de transferência, Pix e TED ajuda a minimizar prejuízos em caso de furto."
+  },
+
+  {
+    cat: "📵 Furto de Celular",
+    q: "O que você deve fazer ao descontinuar um celular velho?",
+    opts: ["Simplesmente jogar fora ou vender sem preparação","Desconectar o ID de sistema, restaurar configurações de fábrica e remover chip e cartão de memória","Apenas apagar as fotos e aplicativos manualmente","Deixar para a loja de celulares apagar os dados"],
+    correct: 1,
+    exp: "Antes de descartar ou repassar, desconecte sua conta ID de sistema, restaure as configurações originais e remova cartões de memória e chip SIM."
+  },
+
+  {
+    cat: "💻 Segurança em Computadores",
+    q: "Por que usar apenas programas originais é importante para a segurança?",
+    opts: ["Apenas por questão legal de direitos autorais","Programas não originais podem conter malware, não receber atualizações de segurança e ter vulnerabilidades","Para ter suporte técnico do fabricante","Apenas para garantir melhor desempenho"],
+    correct: 1,
+    exp: "Sistemas e aplicativos não originais podem conter malware, não funcionar corretamente e não receber atualizações de segurança, colocando dados em risco."
+  },
+
+  {
+    cat: "💻 Segurança em Computadores",
+    q: "O que é criptografia de disco e quando ela protege seus dados?",
+    opts: ["É uma senha extra para abrir arquivos importantes","Protege os dados armazenados contra acesso indevido em caso de perda, furto ou descarte do equipamento","É uma forma de compactar arquivos para economizar espaço","É o mesmo que antivírus, mas mais avançado"],
+    correct: 1,
+    exp: "A criptografia de disco protege dados contra acessos indevidos em situações de perda ou furto. Protege também no descarte quando não é possível apagar os dados previamente."
+  },
+
+  {
+    cat: "💻 Segurança em Computadores",
+    q: "Por que contas de administrador devem ser usadas apenas quando necessário?",
+    opts: ["Para economizar recursos do computador","Um malware executado em conta de administrador tem acesso irrestrito a todo o sistema","Para evitar erros acidentais de configuração","Apenas por política interna das empresas"],
+    correct: 1,
+    exp: "Um malware consegue fazer o mesmo que o usuário que o ativou. Conta de administrador dá acesso irrestrito — usar conta padrão no cotidiano limita danos."
+  },
+
+  {
+    cat: "💻 Segurança em Computadores",
+    q: "O que fazer ao enviar um computador para manutenção?",
+    opts: ["Entregar sem preocupações, pois o técnico tem obrigação legal de proteger os dados","Fazer backup, solicitar programas originais e verificar se antivírus e firewall continuam ativos após retorno","Apenas remover os arquivos da área de trabalho","Formatar antes de entregar, mesmo perdendo os dados"],
+    correct: 1,
+    exp: "Antes da manutenção: faça backup. Após retorno: verifique se atualizações automáticas, antivírus e firewall continuam ativos e se apenas programas originais foram instalados."
+  },
+
+  {
+    cat: "💻 Segurança em Computadores",
+    q: "Por que é importante configurar autenticação na tela inicial do computador?",
+    opts: ["Para economizar energia quando o computador fica inativo","Quem pegar o computador desbloqueado pode acessar dados, instalar malware e se passar por você","Apenas para proteger arquivos da pasta Documentos","Para evitar que crianças usem o computador indevidamente"],
+    correct: 1,
+    exp: "Se alguém pegar seu computador desbloqueado, poderá acessar dados, instalar aplicativos maliciosos e se passar por você. A autenticação na tela inicial previne isso."
+  },
+
+  {
+    cat: "💻 Segurança em Computadores",
+    q: "Por que baixar aplicativos apenas de lojas oficiais reduz riscos?",
+    opts: ["Porque apps de lojas oficiais são sempre gratuitos","Lojas oficiais têm políticas mais rígidas e removem apps maliciosos mais rapidamente quando detectados","Porque apps de outras fontes são mais lentos","Para garantir atualizações automáticas"],
+    correct: 1,
+    exp: "As lojas oficiais têm políticas mais rígidas e mecanismos de exclusão mais rápidos de aplicativos maliciosos. Nunca instale apps recebidos via mensagens ou links."
+  },
+
+  {
+    cat: "💻 Segurança em Computadores",
+    q: "O que é um 'falso positivo' no contexto de ferramentas de segurança?",
+    opts: ["Um malware que finge ser um antivírus","Quando um mecanismo de segurança aponta uma atividade legítima como maliciosa ou ameaça inexistente","Quando o antivírus encontra um vírus real","Quando a atualização do sistema falha"],
+    correct: 1,
+    exp: "Falso positivo é quando um mecanismo de segurança aponta uma atividade legítima como sendo maliciosa ou ameaça, sendo na verdade um falso alarme."
+  },
+
+  {
+    cat: "🛒 Comércio via Internet",
+    q: "Por que desconfiar de preços muito abaixo do mercado em lojas online?",
+    opts: ["Porque o produto pode ter defeito de fabricação","Golpistas criam sites falsos com preços baixos para atrair compradores que não recebem a mercadoria","Porque pode ser produto roubado","Apenas porque a entrega pode ser mais lenta"],
+    correct: 1,
+    exp: "Golpistas criam sites e anúncios fraudulentos com preços muito baixos para atrair compradores. Faça pesquisa de preços e busque reclamações antes de comprar."
+  },
+
+  {
+    cat: "🛒 Comércio via Internet",
+    q: "O que verificar antes de pagar um boleto recebido?",
+    opts: ["Apenas o valor e o vencimento","Os dados do beneficiário (nome e CNPJ) e se o código digitável corresponde ao banco emissor e ao valor","Se o boleto foi enviado por e-mail ou correio","Apenas se o código de barras está legível"],
+    correct: 1,
+    exp: "Antes de pagar um boleto, verifique os dados do beneficiário, os dígitos do código digitável e o valor. Boletos podem ser adulterados por golpistas."
+  },
+
+  {
+    cat: "🛒 Comércio via Internet",
+    q: "Por que usar cartão de crédito virtual para compras online é mais seguro?",
+    opts: ["Porque tem limite menor e cobra menos juros","Tem dados diferentes do cartão físico e pode ser alterado com frequência, evitando fraudes em caso de vazamento","Porque é aceito em mais lojas","Apenas por ser mais prático que digitar os dados do cartão físico"],
+    correct: 1,
+    exp: "O cartão virtual possui dados diferentes do físico e pode ser alterado com frequência, evitando que seja usado em fraudes mesmo que os dados sejam furtados ou vazados."
+  },
+
+  {
+    cat: "🛒 Comércio via Internet",
+    q: "Um vendedor em marketplace pede para continuar a negociação por WhatsApp. O que fazer?",
+    opts: ["Aceitar, pois é mais cômodo para os dois","Desconfiar e recusar — negociar fora da plataforma remove os recursos de segurança que ela oferece","Aceitar apenas se o vendedor tiver boa reputação","Aceitar somente se o pagamento for por Pix"],
+    correct: 1,
+    exp: "Negociar fora da plataforma remove os recursos de segurança. Golpistas desviam conversas para outros canais para apresentar falsos comprovantes ou cobrar taxas extras."
+  },
+
+  {
+    cat: "🛒 Comércio via Internet",
+    q: "Como verificar se um perfil de empresa nas redes sociais é oficial antes de fazer uma compra?",
+    opts: ["Ver se tem muitos seguidores e curtidas","Procurar pelo selo de conta verificada e confirmar se o link leva ao site oficial da empresa","Verificar se o perfil tem fotos profissionais","Ligar no número de telefone do perfil"],
+    correct: 1,
+    exp: "Confirme se o perfil é legítimo buscando pelo selo de conta verificada e verificando se o link leva à loja oficial. Desconfie de cobranças extras ou pedidos de senha."
+  },
+
+  {
+    cat: "🛒 Comércio via Internet",
+    q: "O que fazer se comprou em um site e não recebeu o produto?",
+    opts: ["Apenas deixar uma avaliação negativa e desistir","Contatar o site ou plataforma responsável e, se necessário, recorrer ao Procon ou fazer boletim de ocorrência","Pedir estorno direto ao banco sem avisar o vendedor","Aguardar indefinidamente pois atrasos são normais"],
+    correct: 1,
+    exp: "Contate o site ou plataforma responsável. Se não resolver, recorra ao Procon, sites de reclamações, faça boletim de ocorrência e considere ajuda jurídica."
+  },
+
+  {
+    cat: "🛒 Comércio via Internet",
+    q: "Por que confirmar os dados do destinatário antes de finalizar um Pix é essencial?",
+    opts: ["Para evitar que o Pix demore para processar","Chaves falsas podem ser usadas por golpistas para induzir transações fraudulentas","Para garantir que a chave está cadastrada no mesmo banco","Apenas por exigência do Banco Central"],
+    correct: 1,
+    exp: "Chaves Pix falsas podem ser usadas por golpistas para fraudar transações. Sempre confira os dados do destinatário antes de confirmar. Nunca confie em comprovantes sem verificar sua conta."
+  },
+
+  {
+    cat: "📢 Boatos e Desinformação",
+    q: "O que é 'clickbait' e por que é usado em boatos?",
+    opts: ["É um tipo de anúncio pago em redes sociais","São títulos sensacionalistas para atrair cliques — boatos os usam para ganhar alcance e enganar pessoas","É um botão que confirma que uma notícia é verdadeira","É uma técnica de phishing por links"],
+    correct: 1,
+    exp: "Boatos costumam usar títulos chamativose sensacionalistas (clickbaits) para despertar curiosidade, atrair cliques e lucrar com acessos, frequentemente com conteúdo falso."
+  },
+
+  {
+    cat: "📢 Boatos e Desinformação",
+    q: "Como identificar se uma notícia pode ser um boato?",
+    opts: ["Se tiver mais de 100 compartilhamentos, é confiável","Boatos geralmente não citam fontes, têm título alarmista, pedem compartilhamento urgente e omitem data","Se vier de um perfil com foto, é real","Se for em vídeo, é sempre verdadeiro"],
+    correct: 1,
+    exp: "Boatos geralmente têm título apelativo, não incluem fonte confiável, omitem data, pedem compartilhamento urgente e apresentam fatos sem evidências verificáveis."
+  },
+
+  {
+    cat: "📢 Boatos e Desinformação",
+    q: "Por que compartilhar um boato, mesmo suspeitando que seja falso, é prejudicial?",
+    opts: ["Não é prejudicial se você adicionar um aviso de dúvida","Você dá importância ao boato, influencia pessoas e contribui para que ele circule e cause danos","Apenas se o boato for sobre política","Somente se o conteúdo for ofensivo"],
+    correct: 1,
+    exp: "Ao compartilhar um boato, você lhe dá importância, influencia outras pessoas e contribui para que ele circule. Na dúvida, não compartilhe."
+  },
+
+  {
+    cat: "📢 Boatos e Desinformação",
+    q: "O que são agências de checagem e como elas ajudam?",
+    opts: ["São sites de notícias que publicam apenas informações verificadas","São especializadas em apurar a veracidade de notícias e classificam o conteúdo como falso, verdadeiro, distorcido, etc.","São órgãos governamentais que regulam a imprensa","São ferramentas automáticas de detecção de fake news"],
+    correct: 1,
+    exp: "Agências de checagem analisam notícias e as classificam (falsa, parcialmente verdadeira, distorcida, etc.), sendo um recurso valioso para identificar boatos."
+  },
+
+  {
+    cat: "📢 Boatos e Desinformação",
+    q: "Como boatos podem ser usados em golpes financeiros?",
+    opts: ["Apenas para prejudicar a imagem de empresas","Por meio de links maliciosos, malware ou informações falsas como chaves Pix falsas para doações","Apenas em períodos eleitorais","Somente quando envolvem grandes quantias de dinheiro"],
+    correct: 1,
+    exp: "Boatos podem conter links maliciosos, malware ou informações falsas, como números de Pix para doações que na verdade vão para golpistas. Confirme dados oficiais antes de qualquer transferência."
+  },
+
+  {
+    cat: "📢 Boatos e Desinformação",
+    q: "Por que até áudios recebidos pelo WhatsApp podem ser falsos?",
+    opts: ["Áudios não podem ser editados, então são sempre autênticos","Técnicas de IA permitem criar áudios que imitam vozes com resultado bastante realista","Apenas vídeos podem ser manipulados","Somente áudios de políticos são falsificados"],
+    correct: 1,
+    exp: "Ferramentas de edição e inteligência artificial permitem criar áudios que imitam vozes com resultados realistas. Verifique sempre em outras fontes antes de acreditar ou compartilhar."
+  },
+
+  {
+    cat: "📢 Boatos e Desinformação",
+    q: "O que é um 'bot' no contexto de redes sociais e desinformação?",
+    opts: ["É um aplicativo de assistente virtual legítimo","É um programa automatizado usado para compartilhar boatos em massa e criar aparência de popularidade","É um perfil de empresa nas redes sociais","É um sistema de moderação de conteúdo"],
+    correct: 1,
+    exp: "Bots são programas que automatizam ações. Em redes sociais, são usados para compartilhar boatos em massa, comentar e criar a falsa impressão de que uma notícia é amplamente aceita."
+  },
+
+  {
+    cat: "🏦 Banco via Internet",
+    q: "Instituições financeiras podem contatar você pedindo sua senha ou código de verificação?",
+    opts: ["Sim, quando identificam movimentações suspeitas","Não — instituições financeiras nunca solicitam senhas, tokens ou códigos por ligação ou mensagem","Sim, apenas quando você esqueceu a senha","Sim, apenas pelo canal oficial de atendimento"],
+    correct: 1,
+    exp: "Instituições financeiras não contatam clientes pedindo senhas, códigos de verificação, tokens ou dados de cartão. Encerre a comunicação e contate o banco pelos canais oficiais."
+  },
+
+  {
+    cat: "🏦 Banco via Internet",
+    q: "Por que você deve criar um e-mail separado para cadastro em instituições financeiras?",
+    opts: ["Para organizar melhor os extratos recebidos","Se o celular for furtado com o e-mail logado, o ladrão pode usar recuperação de senha para invadir contas financeiras","Para receber ofertas exclusivas dos bancos","Apenas por exigência dos bancos digitais"],
+    correct: 1,
+    exp: "Golpistas exploram recuperação de senha via e-mail cadastrado. Se o celular for furtado com o e-mail logado, o golpista pode acessar contas financeiras via redefinição de senha."
+  },
+
+  {
+    cat: "🏦 Banco via Internet",
+    q: "O que é o DDA (Débito Direto Autorizado) e como ele previne fraudes?",
+    opts: ["É um débito automático em conta corrente para contas de água e luz","Os boletos são enviados eletronicamente para a instituição do CPF do beneficiário, evitando adulterações","É um seguro automático para transações bancárias","É um sistema de cashback dos bancos"],
+    correct: 1,
+    exp: "O DDA envia boletos para a instituição do usuário eletronicamente. O pagamento vai ao emissor registrado, evitando adulterações e golpes com boletos falsos."
+  },
+
+  {
+    cat: "🏦 Banco via Internet",
+    q: "Por que exigir autenticação para pagamentos em carteiras digitais é importante?",
+    opts: ["Para deixar o processo de pagamento mais seguro e lento","Sem autenticação, você pode ser vítima de golpes ou realizar compras acidentais por aproximação","Para cumprir exigência do Banco Central","Apenas para proteger o histórico de transações"],
+    correct: 1,
+    exp: "Sem autenticação antes do pagamento, carteiras digitais permitem que golpistas realizem transações fraudulentas ou que compras sejam feitas acidentalmente."
+  },
+
+  {
+    cat: "🏦 Banco via Internet",
+    q: "Por que acompanhar notificações e extratos bancários regularmente é fundamental?",
+    opts: ["Para evitar tarifas por excesso de transações","Permite descobrir movimentações irregulares rapidamente e agir antes que os danos aumentem","Apenas para controle de gastos pessoais","Para não perder promoções e benefícios do banco"],
+    correct: 1,
+    exp: "Acompanhar alertas de transações permite descobrir movimentações irregulares e contestar rapidamente, contendo fraudes antes que os prejuízos aumentem."
+  },
+
+  {
+    cat: "🏦 Banco via Internet",
+    q: "O que fazer se identificar uma transação bancária que você não reconhece?",
+    opts: ["Esperar o próximo extrato para confirmar","Contestar rapidamente junto ao banco e registrar reclamação no Banco Central se necessário","Apenas mudar a senha do aplicativo bancário","Aguardar que o banco detecte e resolva automaticamente"],
+    correct: 1,
+    exp: "Conteste rapidamente transações irregulares junto ao banco. Se necessário, registre reclamação no Banco Central. A ação rápida aumenta as chances de ressarcimento."
+  },
+
+  {
+    cat: "🏦 Banco via Internet",
+    q: "Qual o risco de salvar senhas de serviços financeiros no navegador do celular?",
+    opts: ["Nenhum, se o celular tiver biometria ativada","Se o celular for furtado, o ladrão pode encontrar as senhas diretamente no navegador","Apenas o risco de sincronização indevida com outros dispositivos","Apenas se o navegador estiver desatualizado"],
+    correct: 1,
+    exp: "Senhas salvas em navegadores podem ser encontradas por ladrões. Não salve senhas de serviços financeiros em notas, contatos, fotos ou navegadores do celular."
+  },
+
+  {
+    cat: "🔏 Privacidade",
+    q: "Por que limitar cookies de terceiros no navegador protege sua privacidade?",
+    opts: ["Porque cookies tornam o navegador mais lento","Cookies de terceiros rastreiam sua navegação e podem ser usados para traçar seu perfil comportamental","Porque cookies ocupam muito espaço no disco","Apenas para evitar propagandas desnecessárias"],
+    correct: 1,
+    exp: "Cookies de terceiros rastreiam sua navegação em múltiplos sites, permitem traçar seu perfil comportamental e oferecer conteúdos personalizados para influenciá-lo."
+  },
+
+  {
+    cat: "🔏 Privacidade",
+    q: "Por que é arriscado compartilhar sua senha ou dispositivo como 'prova de amor ou amizade'?",
+    opts: ["Porque é ilegal em qualquer circunstância","A pessoa pode instalar spyware, rastrear sua localização e chantageá-lo com informações obtidas","Apenas se a senha for de conta bancária","Não há risco se a pessoa for de confiança"],
+    correct: 1,
+    exp: "Quem tem acesso a senhas e dispositivos pode instalar spyware, espioná-lo, rastrear localização, copiar fotos e depois chantageá-lo. Quem o ama respeita sua privacidade."
+  },
+
+  {
+    cat: "🔏 Privacidade",
+    q: "O que são 'dados pessoais sensíveis' segundo a LGPD?",
+    opts: ["Dados bancários e números de cartão de crédito","Dados sobre origem racial, convicção religiosa, saúde, vida sexual, dados genéticos ou biométricos","Apenas nome completo e CPF","Endereço físico e número de telefone"],
+    correct: 1,
+    exp: "Dados sensíveis incluem origem racial, convicção religiosa, opinião política, dados de saúde, vida sexual, dados genéticos ou biométricos — merecem proteção reforçada pela LGPD."
+  },
+
+  {
+    cat: "🔏 Privacidade",
+    q: "Por que fornecer apenas informações obrigatórias em cadastros é uma boa prática?",
+    opts: ["Para economizar tempo no preenchimento","Reduz a quantidade de dados expostos — informações extras podem ser usadas para traçar perfil ou vendidas a terceiros","Apenas para evitar spam de e-mail","Porque campos opcionais não são salvos"],
+    correct: 1,
+    exp: "Ao preencher cadastros, muitas vezes são coletadas informações desnecessárias que podem ser usadas para traçar seu perfil, fazer anúncios direcionados ou ser vendidas."
+  },
+
+  {
+    cat: "🔏 Privacidade",
+    q: "O que você deve considerar antes de trocar seus dados por descontos em programas de fidelidade?",
+    opts: ["Apenas verificar se o desconto vale a pena financeiramente","Para que seus dados serão usados, com quem serão compartilhados e o risco de vazamentos que pode torná-lo vítima de golpes","Apenas se a empresa é conhecida","O desconto justifica sempre o fornecimento de dados"],
+    correct: 1,
+    exp: "O desconto é a contrapartida pela autorização de coleta e uso dos seus dados. Avalie para que serão usados, com quem compartilhados e o risco de vazamentos que podem gerar golpes."
+  },
+
+  {
+    cat: "🔏 Privacidade",
+    q: "Por que manter a intimidade offline é uma recomendação de segurança?",
+    opts: ["Apenas por questões morais e éticas","Fotos e vídeos íntimos podem ser usados para chantagem, e a Internet não guarda segredos","Para evitar problemas com redes sociais","Apenas para menores de idade"],
+    correct: 1,
+    exp: "Fotos e vídeos íntimos podem ser usados para constranger e chantagear. Evite compartilhar imagens em situações íntimas e apague fotos antes de levar dispositivos para assistência."
+  },
+
+  {
+    cat: "🔏 Privacidade",
+    q: "O que é o 'Titular' de dados segundo a LGPD?",
+    opts: ["A empresa que coleta e trata os dados","A pessoa natural a quem se referem os dados pessoais — quem tem direito de saber como seus dados são usados","O responsável técnico pelo tratamento de dados","O auditor que fiscaliza o uso dos dados"],
+    correct: 1,
+    exp: "O Titular é a pessoa natural a quem se referem os dados pessoais. Toda pessoa tem o direito de saber como seus dados são tratados por organizações."
+  },
+
+  {
+    cat: "🎣 Phishing e Outros Golpes",
+    q: "O que é engenharia social no contexto de golpes digitais?",
+    opts: ["Uma técnica de programação usada por hackers","Persuadir pessoas a executar ações que facilitam golpes, explorando medo, ganância ou urgência","Uma forma de ataque por força bruta","Um vírus que rouba senhas automaticamente"],
+    correct: 1,
+    exp: "Engenharia social é quando golpistas tentam convencer alguém a executar ações ou fornecer informações explorando sentimentos como medo, obediência, ganância ou urgência."
+  },
+
+  {
+    cat: "🎣 Phishing e Outros Golpes",
+    q: "Você recebe uma mensagem de um amigo pedindo dinheiro urgente. O que fazer?",
+    opts: ["Transferir imediatamente pois amigos precisam de ajuda","Contatar a pessoa por outro meio de comunicação para confirmar antes de qualquer transferência","Ignorar a mensagem pois pode ser spam","Pedir mais informações por escrito antes de decidir"],
+    correct: 1,
+    exp: "Golpistas usam contas invadidas para pedir ajuda financeira urgente. Sempre confirme por outro canal de comunicação antes de qualquer transferência financeira."
+  },
+
+  {
+    cat: "🎣 Phishing e Outros Golpes",
+    q: "Por que mensagens que pedem sigilo são um sinal de alerta de golpe?",
+    opts: ["Porque assuntos confidenciais nunca são tratados por mensagem","O pedido de sigilo é técnica para evitar que a vítima consulte outras pessoas e descubra o golpe","Porque sigilo é proibido em comunicações eletrônicas","Apenas quando vêm acompanhadas de link"],
+    correct: 1,
+    exp: "Golpistas pedem sigilo para que a vítima não consulte outras pessoas, o que poderia revelar o golpe. Desconfie de qualquer mensagem que peça para não contar a ninguém."
+  },
+
+  {
+    cat: "🎣 Phishing e Outros Golpes",
+    q: "Qual é o risco de responder a mensagens de phishing ou spam?",
+    opts: ["Nenhum risco, apenas confirma que você leu","Confirma que seu endereço é válido e ativo, o que pode resultar em mais ataques direcionados","Apenas o risco de receber mais spam","Apenas se você clicar em links da mensagem"],
+    correct: 1,
+    exp: "Ao responder a uma mensagem suspeita, você confirma que sua conta está ativa, revelando informações que ajudam o golpista a ser mais convincente em futuros ataques."
+  },
+
+  {
+    cat: "🎣 Phishing e Outros Golpes",
+    q: "O que é pharming e como ele se diferencia do phishing comum?",
+    opts: ["São termos sinônimos para o mesmo tipo de golpe","No pharming, você é redirecionado para um site falso mesmo digitando o endereço correto, via alteração do DNS","Pharming envolve vírus e phishing, apenas e-mails falsos","Pharming é um ataque que usa redes sociais"],
+    correct: 1,
+    exp: "Pharming é um phishing que envolve redirecionamento da navegação para sites falsos por meio de alterações no serviço DNS, sem que o usuário perceba."
+  },
+
+  {
+    cat: "🎣 Phishing e Outros Golpes",
+    q: "O que fazer se você foi vítima de golpe e alguém está se passando por você?",
+    opts: ["Aguardar que a plataforma detecte e resolva","Fazer boletim de ocorrência, recuperar contas invadidas, trocar senhas e informar seus contatos","Apenas mudar todas as senhas","Denunciar apenas nas redes sociais onde o golpe ocorreu"],
+    correct: 1,
+    exp: "Faça boletim de ocorrência, tente recuperar as contas invadidas, troque todas as senhas e avise seus contatos para que não caiam em golpes do impostor."
+  },
+
+  {
+    cat: "🎣 Phishing e Outros Golpes",
+    q: "Golpistas exploram temas do momento (Black Friday, eleições, desastres). Por quê?",
+    opts: ["Apenas por coincidência de datas","Para atrair mais vítimas usando o interesse e a comoção que esses temas geram","Para evitar ser rastreados pelas autoridades","Porque as pessoas ficam mais distraídas nessas épocas"],
+    correct: 1,
+    exp: "Golpistas exploram temas de destaque para atrair vítimas. Desconfie de ofertas vantajosas nessas épocas e busque informações somente em fontes oficiais."
+  },
+
+  {
+    cat: "🎣 Phishing e Outros Golpes",
+    q: "O que é a 'fraude de antecipação de recursos' (golpe nigeriano)?",
+    opts: ["Golpe onde um atacante invade contas bancárias diretamente","Golpe que induz a vítima a pagar antecipadamente por um benefício futuro que nunca existirá","Golpe de phishing via e-mail bancário","Fraude com boletos adulterados"],
+    correct: 1,
+    exp: "Na fraude de antecipação, o golpista promete benefício futuro (herança, prêmio, emprego) e pede pagamento adiantado. O benefício nunca existe e o dinheiro é perdido."
+  },
+
+  {
+    cat: "💧 Vazamento de Dados",
+    q: "O que fazer imediatamente ao ser informado de um vazamento de dados que te afeta?",
+    opts: ["Aguardar que a empresa resolva por você","Trocar imediatamente as senhas expostas em todos os serviços onde são usadas e ativar verificação em duas etapas","Apenas monitorar o extrato bancário","Registrar reclamação somente se houver prejuízo financeiro"],
+    correct: 1,
+    exp: "Troque as senhas expostas em todos os serviços onde são usadas, ative a verificação em duas etapas e fique alerto a tentativas de golpe após o vazamento."
+  },
+
+  {
+    cat: "💧 Vazamento de Dados",
+    q: "Por que comprar dados de vazamentos é prejudicial e arriscado?",
+    opts: ["Apenas porque é ilegal","Incentiva mais vazamentos, coloca todos em risco e sites que 'confirmam' se seus dados vazaram podem ser armadilhas para capturar mais dados","Apenas porque os dados podem estar desatualizados","Porque esses dados são inúteis para uso prático"],
+    correct: 1,
+    exp: "Comprar dados de vazamentos incentiva mais ocorrências. Além disso, sites que alegam confirmar dados vazados podem ser armadilhas para capturar mais dados ou propagar malware."
+  },
+
+  {
+    cat: "💧 Vazamento de Dados",
+    q: "Qual serviço do Banco Central permite monitorar seus registros financeiros após um vazamento?",
+    opts: ["Pix Monitorado","Registrato — permite acompanhar empréstimos, contas e financiamentos em seu nome","Conta Gov","CadastroPositivo Seguro"],
+    correct: 1,
+    exp: "O sistema 'Registrato' do Banco Central permite acompanhar seus registros financeiros. Uma queda no score de crédito pode ser indício de furto de identidade."
+  },
+
+  {
+    cat: "💧 Vazamento de Dados",
+    q: "Por que após um vazamento aumentam tentativas de golpe?",
+    opts: ["Por coincidência, não há relação","Golpistas usam os dados vazados para ataques de phishing direcionados, se passando por pessoas ou empresas conhecidas da vítima","Apenas se o vazamento for de dados bancários","Somente se a empresa não comunicar o incidente"],
+    correct: 1,
+    exp: "Com dados vazados, golpistas realizam phishing direcionado, tentativas de extorsão e se passam por pessoas ou empresas conhecidas da vítima com maior convicção."
+  },
+
+  {
+    cat: "💧 Vazamento de Dados",
+    q: "O que é a ANPD e qual seu papel em casos de vazamento?",
+    opts: ["É uma empresa privada de segurança digital","É a Autoridade Nacional de Proteção de Dados, órgão que fiscaliza a LGPD e pode receber petições e denúncias","É um órgão policial para crimes digitais","É uma certificadora de segurança para empresas"],
+    correct: 1,
+    exp: "A ANPD é a autarquia responsável por zelar pela proteção de dados pessoais no Brasil, podendo receber petições e denúncias em casos de infração à LGPD com multas de até R$ 50 milhões."
+  },
+
+  {
+    cat: "💧 Vazamento de Dados",
+    q: "O que verificar ao receber comunicado de vazamento de dados de uma empresa?",
+    opts: ["Apenas se seus dados bancários estão entre os vazados","Confirmar a veracidade pelo canal oficial, entender quais dados vazaram e quando ocorreu, e ficar alerto contra golpes","Apenas aguardar as medidas da empresa","Registrar boletim de ocorrência imediatamente sem investigar"],
+    correct: 1,
+    exp: "Confirme a veracidade via canais oficiais da empresa. Entenda quais dados vazaram e quando. Execute as medidas de mitigação recebidas e fique alerto a golpes relacionados."
+  },
+
+  {
+    cat: "📋 Proteção de Dados / LGPD",
+    q: "O que é o 'Controlador' de dados segundo a LGPD?",
+    opts: ["O programador que desenvolve sistemas de banco de dados","O responsável pelo tratamento dos dados do Titular, quem define como os dados são usados","O auditor que fiscaliza o uso de dados","O usuário que autoriza o uso dos seus dados"],
+    correct: 1,
+    exp: "O Controlador é quem define como os dados do Titular são tratados e o que o Operador pode fazer com eles. É com ele que o Titular deve se comunicar primeiro."
+  },
+
+  {
+    cat: "📋 Proteção de Dados / LGPD",
+    q: "O que é um 'dado anonimizado' e qual sua relevância para privacidade?",
+    opts: ["Um dado com o nome substituído por asteriscos","Dado que não permite identificar diretamente o Titular, sendo uma forma de manter segurança e privacidade","Dado de um usuário anônimo da internet","Um dado que foi excluído permanentemente do banco de dados"],
+    correct: 1,
+    exp: "Dado anonimizado não permite que o Titular seja diretamente identificado. É uma forma de manter a utilidade dos dados para análise sem expor identidades."
+  },
+
+  {
+    cat: "📋 Proteção de Dados / LGPD",
+    q: "Por que você deve ler as políticas de privacidade antes de usar um serviço?",
+    opts: ["Por obrigação legal do usuário","Para entender quais dados são coletados, para que fins são usados e com quem podem ser compartilhados","Apenas para serviços financeiros","As políticas são padrão em todos os sites, não há necessidade"],
+    correct: 1,
+    exp: "Leia políticas de privacidade para entender quais dados são coletados, para quais finalidades e com quem são compartilhados. Não aceite o serviço se não concordar."
+  },
+
+  {
+    cat: "📋 Proteção de Dados / LGPD",
+    q: "O que é o 'Encarregado de Dados' (DPO) em uma organização?",
+    opts: ["O funcionário responsável por fazer backups","A pessoa indicada pelo agente de tratamento para ser canal entre Controlador, Titular e a ANPD","O auditor de segurança da informação","O responsável pelo TI da empresa"],
+    correct: 1,
+    exp: "O Encarregado de Dados atua como canal entre o Controlador, o Titular e a ANPD, orientando funcionários sobre práticas de proteção de dados pessoais."
+  },
+
+  {
+    cat: "📋 Proteção de Dados / LGPD",
+    q: "Por que usar serviços de mensagem com criptografia ponta a ponta protege seus dados?",
+    opts: ["Porque são serviços gratuitos e seguros","A mensagem só pode ser lida por quem a enviou e quem a recebeu — nem o servidor ou a empresa provedora consegue acessar","Porque o governo não pode monitorar esses serviços","Apenas protege contra vírus, não contra interceptação"],
+    correct: 1,
+    exp: "A criptografia ponta a ponta garante que apenas remetente e destinatário podem ler as mensagens. Nem o serviço provedor tem acesso ao conteúdo."
+  },
+
+  {
+    cat: "🦠 Códigos Maliciosos (Malware)",
+    q: "Qual é a principal diferença entre um vírus e um worm?",
+    opts: ["Vírus ataca computadores e worm ataca celulares","Vírus precisa de um arquivo hospedeiro para se propagar; worm se propaga automaticamente pela rede sem precisar de arquivo hospedeiro","Vírus é mais perigoso que worm","Worm é detectado mais facilmente pelo antivírus"],
+    correct: 1,
+    exp: "O vírus depende da execução de um programa ou arquivo hospedeiro para se propagar. O worm se propaga automaticamente pelas redes, explorando vulnerabilidades, sem precisar de arquivo hospedeiro."
+  },
+
+  {
+    cat: "🦠 Códigos Maliciosos (Malware)",
+    q: "O que é ransomware e por que backups são a principal defesa?",
+    opts: ["É um malware que exibe propagandas e backups removem os anúncios","Torna inacessíveis os dados do dispositivo e exige resgate. Backups permitem recuperar os dados sem pagar","É um spyware e backups guardam a senha de descriptografia","É um vírus de e-mail e backups bloqueiam o remetente"],
+    correct: 1,
+    exp: "Ransomware criptografa dados e exige pagamento (geralmente em criptomoedas) para liberar o acesso. Com backups atualizados, você pode recuperar os dados sem pagar o resgate."
+  },
+
+  {
+    cat: "🦠 Códigos Maliciosos (Malware)",
+    q: "O que é um keylogger e como ele captura suas senhas?",
+    opts: ["É um antivírus especializado em senhas","Captura e armazena as teclas digitadas, podendo ser ativado ao acessar sites específicos como bancos","É um programa que gera senhas seguras automaticamente","É um vírus que altera as letras digitadas no teclado"],
+    correct: 1,
+    exp: "O keylogger captura e armazena as teclas digitadas. Frequentemente é ativado ao acessar sites específicos como bancos ou comércio eletrônico para capturar credenciais."
+  },
+
+  {
+    cat: "🦠 Códigos Maliciosos (Malware)",
+    q: "O que é um rootkit e por que é especialmente perigoso?",
+    opts: ["É um vírus que ataca sistemas Linux apenas","Conjunto de técnicas que esconde e assegura a presença de um invasor, tornando a ameaça invisível aos mecanismos de proteção","É um malware que apenas exibe propagandas","É um worm que se propaga por pen-drives"],
+    correct: 1,
+    exp: "Rootkit esconde a presença de um invasor ou malware no sistema, tornando-o invisível ao usuário e às ferramentas de segurança, garantindo acesso persistente."
+  },
+
+  {
+    cat: "🦠 Códigos Maliciosos (Malware)",
+    q: "O que é scareware e qual seu objetivo?",
+    opts: ["Um malware que deixa o computador muito lento","Usa engenharia social para assustar o usuário, fazendo-o acreditar que há um problema e induzindo-o a instalar um falso antivírus que é malware","É um ransomware que exige resgate em bitcoins","É um spyware disfarçado de jogo"],
+    correct: 1,
+    exp: "Scareware mostra alertas falsos de infecção para assustar o usuário e convencê-lo a instalar um 'antivírus' que é na verdade um código malicioso. A exibição do alerta não significa infecção real."
+  },
+
+  {
+    cat: "🦠 Códigos Maliciosos (Malware)",
+    q: "O que é uma botnet e como ela é usada por atacantes?",
+    opts: ["É uma rede de antivírus corporativos","É uma rede de computadores infectados (zumbis) controlados remotamente para realizar ataques, enviar spam e propagar malware","É um serviço legítimo de computação em nuvem","É uma VPN usada por criminosos"],
+    correct: 1,
+    exp: "Botnet é uma rede de computadores zumbis infectados com bots. Permite potencializar ataques de negação de serviço, envio de spam, propagação de malware e fraudes."
+  },
+
+  {
+    cat: "🦠 Códigos Maliciosos (Malware)",
+    q: "O que é um trojan (cavalo de troia) e como ele engana os usuários?",
+    opts: ["É um vírus que se espalha por e-mail automaticamente","Parece um programa legítimo mas executa ações maliciosas ocultas sem o conhecimento do usuário","É um malware que só afeta servidores","É um ataque que usa senha padrão de fábrica"],
+    correct: 1,
+    exp: "O trojan parece um programa legítimo (jogo, protetor de tela, cartão virtual) mas executa ações maliciosas ocultas, como instalar backdoors ou roubar dados, sem o conhecimento do usuário."
+  },
+
+  {
+    cat: "🦠 Códigos Maliciosos (Malware)",
+    q: "Por que usar a conta de administrador apenas quando necessário reduz danos de malware?",
+    opts: ["Porque malware não afeta contas de administrador","Um malware executado em conta de administrador tem acesso irrestrito ao sistema; em conta padrão, seu alcance é limitado","Porque a conta de administrador tem antivírus integrado","Apenas para cumprir boas práticas de TI"],
+    correct: 1,
+    exp: "Um malware consegue fazer o mesmo que o usuário que o ativou. Em conta de administrador, o malware tem acesso total ao sistema. O 'princípio do privilégio mínimo' limita esses danos."
+  },
+
+  {
+    cat: "🔑 Autenticação e Senhas",
+    q: "O que torna uma senha 'forte' segundo boas práticas de segurança?",
+    opts: ["Usar o nome da empresa seguido de um número","Ser longa, com combinação de letras maiúsculas, minúsculas, números e símbolos, sem dados pessoais ou sequências óbvias","Ser memorável e curta para digitar rapidamente","Usar apenas caracteres especiais como @#$%"],
+    correct: 1,
+    exp: "Uma senha forte é longa, mistura caracteres diferentes (letras, números, símbolos) e evita dados pessoais, palavras de dicionário e sequências de teclado como '123456' ou 'qwerty'."
+  },
+
+  {
+    cat: "🔑 Autenticação e Senhas",
+    q: "O que é uma chave de segurança física (token U2F/FIDO2) e por que é mais segura que o SMS?",
+    opts: ["É um cartão de crédito com chip especial","É um dispositivo físico que gera autenticação local — não pode ser interceptado remotamente como códigos SMS","É um pen-drive com antivírus","É uma senha longa gerada automaticamente"],
+    correct: 1,
+    exp: "A chave de segurança física (U2F/FIDO2) é a opção mais segura de verificação em duas etapas, pois a autenticação ocorre localmente e não pode ser interceptada como um código SMS."
+  },
+
+  {
+    cat: "🔑 Autenticação e Senhas",
+    q: "Por que você nunca deve salvar senhas no navegador sem uma chave mestra?",
+    opts: ["Porque o navegador pode esquecer as senhas","Sem chave mestra, as senhas ficam desprotegidas e podem ser acessadas por malware, atacantes ou qualquer pessoa com acesso ao computador","Apenas porque é inconveniente para troca de senhas","Porque o navegador não suporta senhas longas"],
+    correct: 1,
+    exp: "Sem chave mestra, as senhas salvas no navegador podem ser acessadas por códigos maliciosos, atacantes ou outras pessoas que tenham acesso ao computador."
+  },
+
+  {
+    cat: "🔑 Autenticação e Senhas",
+    q: "O que são 'códigos de backup' e quando são necessários?",
+    opts: ["São senhas alternativas para emergências geradas pelo banco","São códigos gerados pela verificação em duas etapas para uso quando outros métodos de autenticação não estão disponíveis","São códigos para restaurar um celular perdido","São senhas temporárias enviadas por e-mail"],
+    correct: 1,
+    exp: "Códigos de backup são gerados pela verificação em duas etapas para uso quando outros métodos não estão disponíveis, como perda do celular. Guarde-os em local seguro."
+  },
+
+  {
+    cat: "🔑 Autenticação e Senhas",
+    q: "Por que usar perguntas de segurança com respostas falsas pode ser mais seguro?",
+    opts: ["Porque respostas verdadeiras são mais fáceis de lembrar","Respostas verdadeiras (nome do pet, cidade natal) podem ser descobertas em redes sociais e usadas por atacantes para invadir contas","Porque o sistema não aceita respostas reais","Apenas para dificultar o acesso de suporte técnico"],
+    correct: 1,
+    exp: "Informações reais em perguntas de segurança podem ser descobertas em redes sociais. Respostas falsas, mas memoráveis para você, são mais seguras contra invasão de conta."
+  },
+
+  {
+    cat: "🔑 Autenticação e Senhas",
+    q: "O que é 'login social' e qual atenção especial ele requer?",
+    opts: ["Login via impressão digital em dispositivos sociais","Usar conta de rede social para autenticar em outros serviços — requer atenção redobrada pois, se comprometida, afeta todos os serviços vinculados","Login automático em redes sociais públicas","Compartilhamento de senha entre membros de um grupo"],
+    correct: 1,
+    exp: "Login social centraliza acessos. Restrinja quais informações os serviços podem acessar, elimine acessos desnecessários e proteja com máxima segurança essa conta central."
+  },
+
+  {
+    cat: "🔑 Autenticação e Senhas",
+    q: "Quando você deve alterar suas senhas imediatamente?",
+    opts: ["Apenas na virada do ano como boa prática","Sempre que suspeitar que foram descobertas, ao saber de vazamento ou ao usar computador potencialmente comprometido","Apenas se o sistema exigir alteração periódica","Somente se outra pessoa tiver acessado sua conta"],
+    correct: 1,
+    exp: "Altere imediatamente se suspeitar que a senha foi descoberta, ao saber de vazamento, ao perder um dispositivo ou após usar computadores de terceiros que possam estar comprometidos."
+  },
+
+  {
+    cat: "🔑 Autenticação e Senhas",
+    q: "Por que não ignorar alertas de login em suas contas?",
+    opts: ["Esses alertas são apenas informativos e não indicam problemas","Alertas de login em horários ou locais incomuns podem indicar acesso não autorizado — agir rápido minimiza danos","Apenas alertas de bancos precisam de atenção","Os alertas são gerados automaticamente sem motivo real"],
+    correct: 1,
+    exp: "Alertas de login em horários ou locais incomuns podem indicar acesso não autorizado. Verifique, acesse a conta diretamente sem clicar em links, altere a senha e ative a verificação em duas etapas."
+  }
+
+];
+
+const TIME_PER_Q = 20;
+let current = 0, score = 0, correct = 0, wrong = 0;
+let timer = null, timeLeft = TIME_PER_Q;
+let answered = false;
+let userAnswers = [];
+let shuffled = [];
+
+function shuffleArray(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function startQuiz(){
+  shuffled = shuffleArray(QUESTIONS);
+  current = 0; score = 0; correct = 0; wrong = 0; userAnswers = [];
+  document.getElementById('s-splash').style.display = 'none';
+  document.getElementById('s-result').style.display = 'none';
+  document.getElementById('s-quiz').style.display = 'block';
+  loadQuestion();
+}
+
+function loadQuestion(){
+  answered = false;
+  timeLeft = TIME_PER_Q;
+  clearInterval(timer);
+
+  const q = shuffled[current];
+  const total = shuffled.length;
+  const pct = Math.round((current / total) * 100);
+
+  document.getElementById('q-cat').textContent = q.cat;
+  document.getElementById('q-num').textContent = `QUESTÃO ${current+1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('prog-label').textContent = `Questão ${current+1} de ${total}`;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('score-num').textContent = score;
+  document.getElementById('feedback-area').innerHTML = '';
+  document.getElementById('btn-next').classList.add('hidden');
+  updateTimer(TIME_PER_Q);
+
+  const keys = ['A','B','C','D'];
+  const grid = document.getElementById('opts-grid');
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.dataset.k = keys[i];
+    btn.dataset.idx = i;
+    btn.innerHTML = `<span class="opt-letter">${keys[i]}</span><span class="opt-text">${opt}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    grid.appendChild(btn);
+  });
+
+  timer = setInterval(() => {
+    timeLeft--;
+    updateTimer(timeLeft);
+    if(timeLeft <= 0){
+      clearInterval(timer);
+      if(!answered) timeOut();
+    }
+  }, 1000);
+}
+
+function updateTimer(t){
+  const frac = t / TIME_PER_Q;
+  const offset = 157 * (1 - frac);
+  const circ = document.getElementById('timer-circle');
+  circ.style.strokeDashoffset = offset;
+  circ.style.stroke = t > 10 ? 'var(--accent)' : t > 5 ? 'var(--gold)' : 'var(--danger)';
+  document.getElementById('timer-num').textContent = t;
+}
+
+function selectAnswer(idx){
+  if(answered) return;
+  answered = true;
+  clearInterval(timer);
+
+  const q = shuffled[current];
+  const isCorrect = idx === q.correct;
+  const opts = document.querySelectorAll('.opt');
+  const pts = isCorrect ? Math.max(100, Math.round(100 + (timeLeft / TIME_PER_Q) * 200)) : 0;
+
+  opts.forEach(o => {
+    o.classList.add('done');
+    const oIdx = parseInt(o.dataset.idx);
+    if(oIdx === q.correct) o.classList.add('correct');
+    else if(oIdx === idx && !isCorrect) o.classList.add('wrong');
+  });
+
+  if(isCorrect){ score += pts; correct++; }
+  else wrong++;
+
+  userAnswers.push({ q: q.q, yourIdx: idx, correctIdx: q.correct, opts: q.opts, ok: isCorrect });
+
+  showFeedback(isCorrect, q.exp, pts, isCorrect ? null : null);
+  document.getElementById('score-num').textContent = score;
+  document.getElementById('btn-next').classList.remove('hidden');
+}
+
+function timeOut(){
+  if(answered) return;
+  answered = true;
+  const q = shuffled[current];
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach(o => {
+    o.classList.add('done');
+    if(parseInt(o.dataset.idx) === q.correct) o.classList.add('reveal');
+  });
+  wrong++;
+  userAnswers.push({ q: q.q, yourIdx: -1, correctIdx: q.correct, opts: q.opts, ok: false });
+
+  const fb = document.getElementById('feedback-area');
+  fb.innerHTML = `<div class="feedback timeout">
+    <span class="feedback-icon">⏱️</span>
+    <div class="feedback-txt">
+      <b>Tempo esgotado!</b>
+      ${q.exp}
+    </div>
+  </div>`;
+  document.getElementById('btn-next').classList.remove('hidden');
+}
+
+function showFeedback(ok, exp, pts){
+  const fb = document.getElementById('feedback-area');
+  if(ok){
+    fb.innerHTML = `<div class="feedback ok">
+      <span class="feedback-icon">✅</span>
+      <div class="feedback-txt">
+        <b>Correto! +${pts} pontos</b>
+        ${exp}
+      </div>
+    </div>`;
+  } else {
+    fb.innerHTML = `<div class="feedback nok">
+      <span class="feedback-icon">❌</span>
+      <div class="feedback-txt">
+        <b>Incorreto</b>
+        ${exp}
+      </div>
+    </div>`;
+  }
+}
+
+function nextQuestion(){
+  current++;
+  if(current >= shuffled.length){
+    showResult();
+  } else {
+    // re-animate question card
+    const card = document.querySelector('.q-card');
+    card.style.animation = 'none';
+    card.offsetHeight;
+    card.style.animation = '';
+    loadQuestion();
+  }
+}
+
+function showResult(){
+  document.getElementById('s-quiz').style.display = 'none';
+  const res = document.getElementById('s-result');
+  res.style.display = 'block';
+
+  const total = shuffled.length;
+  const pct = Math.round((correct / total) * 100);
+
+  // ring animation
+  const circ = document.getElementById('result-ring');
+  const circumference = 440;
+  setTimeout(() => {
+    circ.style.strokeDashoffset = circumference * (1 - pct/100);
+  }, 100);
+  document.getElementById('result-pct').textContent = pct + '%';
+
+  // medal
+  let medal, title, msg;
+  if(pct >= 90){ medal='🏆'; title='Especialista em Segurança!'; msg='Excelente! Você domina as práticas de trabalho remoto seguro.'; }
+  else if(pct >= 70){ medal='🥈'; title='Muito Bem!'; msg='Ótimo resultado! Revise alguns pontos para atingir a excelência.'; }
+  else if(pct >= 50){ medal='🥉'; title='Bom começo!'; msg='Você conhece o básico. Estude mais sobre os temas que errou.'; }
+  else { medal='📚'; title='Continue estudando!'; msg='Revise o material do CERT.br sobre trabalho remoto seguro.'; }
+
+  document.getElementById('medal').textContent = medal;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('rs-correct').textContent = correct;
+  document.getElementById('rs-wrong').textContent = wrong;
+  document.getElementById('rs-score').textContent = score;
+
+  // review
+  const rev = document.getElementById('review-list');
+  rev.innerHTML = '<div class="review-title">Revisão das Questões</div>';
+  userAnswers.forEach((ua, i) => {
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    const yourLabel = ua.yourIdx >= 0 ? ua.opts[ua.yourIdx] : 'Sem resposta';
+    const correctLabel = ua.opts[ua.correctIdx];
+    item.innerHTML = `
+      <div class="review-q">${i+1}. ${ua.q}</div>
+      <div class="review-answers">
+        <span class="review-tag ${ua.ok ? 'right' : 'miss'}">
+          ${ua.ok ? '✓' : '✗'} ${yourLabel}
+        </span>
+        ${!ua.ok ? `<span class="review-tag right">✓ ${correctLabel}</span>` : ''}
+      </div>`;
+    rev.appendChild(item);
+  });
+}
+
+function restartQuiz(){
+  document.getElementById('s-result').style.display = 'none';
+  document.getElementById('s-splash').style.display = 'block';
+}
+</script>
+</body>
+</html>
